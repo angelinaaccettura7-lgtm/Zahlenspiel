@@ -1,256 +1,246 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Zahlenraten Online</title>
-
-<!-- 🌈 Styles -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Zahlenraten Online — Zwei Spieler</title>
 <style>
-  :root {
-    --primary: #4f46e5;
-    --accent: #22c55e;
-    --bg: #f4f4f8;
-    --text: #222;
-  }
-
-  body {
-    font-family: "SF Pro Rounded", system-ui, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    text-align: center;
-    margin: 0;
-    padding: 0;
-  }
-
-  header {
-    background: var(--primary);
-    color: white;
-    padding: 1.2em;
-    font-size: 1.6em;
-    font-weight: 600;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-  }
-
-  main {
-    padding: 20px;
-    max-width: 480px;
-    margin: auto;
-  }
-
-  input {
-    padding: 12px;
-    font-size: 1.1em;
-    border-radius: 10px;
-    border: 2px solid #ccc;
-    width: 90%;
-    text-align: center;
-    transition: border-color .2s;
-  }
-
-  input:focus {
-    border-color: var(--primary);
-    outline: none;
-  }
-
-  button {
-    background: var(--primary);
-    color: white;
-    border: none;
-    padding: 12px 20px;
-    border-radius: 10px;
-    font-size: 1.1em;
-    cursor: pointer;
-    transition: background .2s, transform .1s;
-  }
-
-  button:hover {
-    background: #3730a3;
-    transform: translateY(-1px);
-  }
-
-  #menu, #join, #game {
-    display: none;
-    animation: fadeIn .3s ease;
-  }
-
-  #menu.active, #join.active, #game.active {
-    display: block;
-  }
-
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-
-  #log {
-    background: white;
-    border-radius: 12px;
-    padding: 10px 15px;
-    max-height: 300px;
-    overflow-y: auto;
-    box-shadow: 0 3px 6px rgba(0,0,0,0.1);
-    margin-top: 15px;
-    text-align: left;
-  }
-
-  .msg {
-    background: #e0e7ff;
-    padding: 8px 10px;
-    border-radius: 8px;
-    margin-bottom: 8px;
-    animation: pop .2s ease;
-  }
-
-  .msg.self {
-    background: #dcfce7;
-    text-align: right;
-  }
-
-  @keyframes pop {
-    from { transform: scale(0.95); opacity: 0; }
-    to { transform: scale(1); opacity: 1; }
-  }
-
-  .status {
-    font-size: 1.1em;
-    margin-top: 10px;
-    color: var(--primary);
-  }
+  body{font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#f4f4f8;color:#222;margin:0}
+  header{background:#4f46e5;color:#fff;padding:14px 12px;text-align:center;font-weight:600}
+  main{max-width:520px;margin:24px auto;padding:0 16px}
+  input,button{font-size:16px;padding:10px;border-radius:10px;border:1px solid #ccc}
+  input{width:100%;box-sizing:border-box;margin:8px 0}
+  button{background:#4f46e5;color:#fff;border:none;cursor:pointer}
+  #menu,#join,#game{display:none}
+  .active{display:block}
+  #log{background:#fff;padding:12px;border-radius:10px;max-height:300px;overflow:auto;margin-top:12px;border:1px solid #e6e6ef}
+  .msg{padding:8px;border-radius:8px;margin-bottom:8px;background:#e8eaff}
+  .msg.self{background:#dcfce7;text-align:right}
+  .status{color:#4f46e5;margin-top:6px}
+  .link{word-break:break-all;color:#0645ad}
 </style>
 </head>
-
 <body>
-  <header>🔢 Zahlenraten Online</header>
-  <main>
-    <section id="menu" class="active">
-      <h2>Neues Spiel</h2>
-      <button onclick="createRoom()">🎮 Spiel erstellen</button>
-      <p>oder beitreten:</p>
-      <input id="joinCode" placeholder="Raumcode (z. B. ABC123)">
-      <button onclick="joinRoom()">➡️ Beitreten</button>
-    </section>
+<header>🔢 Zahlenraten Online</header>
+<main>
+  <section id="menu" class="active">
+    <h2>Neues Spiel</h2>
+    <button id="createBtn">🎮 Spiel erstellen</button>
+    <p style="margin-top:10px">oder beitreten:</p>
+    <input id="joinCode" placeholder="Raumcode (z. B. ABC123)">
+    <button id="joinBtn">➡️ Beitreten</button>
+  </section>
 
-    <section id="join">
-      <h2>Spiel beitreten</h2>
-      <input id="playerName" placeholder="Dein Name">
-      <br><br>
-      <input id="secret" maxlength="6" pattern="[0-9]*" placeholder="Dein Geheimcode (6 Ziffern)">
-      <br><br>
-      <button onclick="ready()">✅ Bereit</button>
-    </section>
+  <section id="join">
+    <h2>Spiel beitreten / Raum</h2>
+    <p>Raumcode: <strong id="roomCodeDisplay">—</strong></p>
+    <p id="shareLinkContainer" style="font-size:14px;display:none">Beitritts-Link: <span id="shareLink" class="link"></span></p>
+    <input id="playerName" placeholder="Dein Name">
+    <input id="secret" maxlength="6" placeholder="Dein Geheimcode (6 Ziffern)">
+    <button id="readyBtn">✅ Bereit</button>
+    <p><button id="backToMenu">🔙 Zurück</button></p>
+  </section>
 
-    <section id="game">
-      <h3>Raumcode: <span id="roomCodeDisplay"></span></h3>
-      <div class="status" id="status">Warte auf Gegner…</div>
-      <br>
-      <input id="guess" maxlength="6" pattern="[0-9]*" placeholder="Rate 6 Ziffern">
-      <button onclick="sendGuess()">Senden</button>
-      <div id="log"></div>
-    </section>
-  </main>
+  <section id="game">
+    <h3>Raum: <span id="roomCodeDisplay2">—</span></h3>
+    <div class="status" id="status">Warte auf Gegner…</div>
+    <p style="margin-top:8px">
+      <input id="guess" maxlength="6" placeholder="Rate 6 Ziffern" style="width:70%;display:inline-block">
+      <button id="sendBtn" style="width:25%;display:inline-block">Senden</button>
+    </p>
+    <div id="log"></div>
+    <p><button id="leaveBtn">🔚 Raum verlassen</button></p>
+  </section>
+</main>
 
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
-  import { getDatabase, ref, set, push, onValue, onChildAdded } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-database.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
+import { getDatabase, ref, set, push, onValue, onChildAdded, update } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-database.js";
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyCwT44_IQQOF_ks7lgeTDsARN_krP5vkC0",
-    authDomain: "zahlenraten-b5bb2.firebaseapp.com",
-    databaseURL: "https://zahlenraten-b5bb2-default-rtdb.firebaseio.com",
-    projectId: "zahlenraten-b5bb2",
-    storageBucket: "zahlenraten-b5bb2.firebasestorage.app",
-    messagingSenderId: "999362491209",
-    appId: "1:999362491209:web:b632412e008f7d93072098"
-  };
+/* === Firebase Config ===
+   Stelle sicher, dass databaseURL exakt so steht wie in deinem Firebase-Projekt */
+const firebaseConfig = {
+  apiKey: "AIzaSyCwT44_IQQOF_ks7lgeTDsARN_krP5vkC0",
+  authDomain: "zahlenraten-b5bb2.firebaseapp.com",
+  databaseURL: "https://zahlenraten-b5bb2-default-rtdb.firebaseio.com",
+  projectId: "zahlenraten-b5bb2",
+  storageBucket: "zahlenraten-b5bb2.firebasestorage.app",
+  messagingSenderId: "999362491209",
+  appId: "1:999362491209:web:b632412e008f7d93072098"
+};
 
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
 
-  let roomCode = "";
-  let playerName = "";
-  let secret = "";
-  let opponent = "";
+/* State */
+let roomCode = "";
+let playerName = "";
+let secret = "";
+let opponent = "";
+const processedGuessKeys = new Set(); // verhindert doppelte Anzeige
 
-  const show = id => {
-    ["menu", "join", "game"].forEach(x => document.getElementById(x).classList.remove("active"));
-    document.getElementById(id).classList.add("active");
-  };
+/* UI helpers */
+const $ = id => document.getElementById(id);
+const show = id => {
+  ["menu","join","game"].forEach(x => $(x).classList.remove("active"));
+  $(id).classList.add("active");
+};
 
-  window.createRoom = function() {
-    roomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
-    set(ref(db, "rooms/" + roomCode), { players: {}, guesses: [] });
-    document.getElementById("roomCodeDisplay").textContent = roomCode;
-    show("join");
-  };
+/* --- Buttons --- */
+$("createBtn").addEventListener("click", async () => {
+  // Room erstellen
+  roomCode = Math.random().toString(36).substring(2,8).toUpperCase();
+  await set(ref(db, `rooms/${roomCode}`), { players: {}, guesses: {} });
+  $("roomCodeDisplay").textContent = roomCode;
+  // Share-Link (nützlich für iPhones)
+  const share = `${location.origin}${location.pathname}?room=${roomCode}`;
+  $("shareLink").textContent = share;
+  $("shareLinkContainer").style.display = "block";
+  show("join");
+});
 
-  window.joinRoom = function() {
-    const code = document.getElementById("joinCode").value.trim().toUpperCase();
-    if (!code) return alert("Bitte Code eingeben!");
-    roomCode = code;
-    document.getElementById("roomCodeDisplay").textContent = roomCode;
-    show("join");
-  };
+$("joinBtn").addEventListener("click", () => {
+  const code = $("joinCode").value.trim().toUpperCase();
+  if (!code) return alert("Bitte Raumcode eingeben!");
+  roomCode = code;
+  $("roomCodeDisplay").textContent = roomCode;
+  const share = `${location.origin}${location.pathname}?room=${roomCode}`;
+  $("shareLink").textContent = share;
+  $("shareLinkContainer").style.display = "block";
+  show("join");
+});
 
-  window.ready = function() {
-    playerName = document.getElementById("playerName").value.trim() || "Spieler";
-    secret = document.getElementById("secret").value.trim();
-    if (secret.length !== 6 || !/^[0-9]+$/.test(secret))
-      return alert("Bitte 6-stellige Zahl eingeben!");
+$("backToMenu").addEventListener("click", () => {
+  show("menu");
+});
 
-    set(ref(db, "rooms/" + roomCode + "/players/" + playerName), { secret, ready: true });
-    show("game");
-    document.getElementById("status").textContent = "Warte auf Gegner…";
+$("readyBtn").addEventListener("click", async () => {
+  playerName = $("playerName").value.trim() || "Spieler";
+  secret = $("secret").value.trim();
+  if (!roomCode) return alert("Kein Raum ausgewählt!");
+  if (!/^[0-9]{6}$/.test(secret)) return alert("Bitte eine 6-stellige Zahl als Geheimcode eingeben!");
 
-    onValue(ref(db, "rooms/" + roomCode + "/players"), snap => {
-      const players = snap.val() || {};
-      const names = Object.keys(players);
-      if (names.length === 2) {
-        opponent = names.find(n => n !== playerName);
-        document.getElementById("status").textContent = "Gegner: " + opponent;
-      }
-    });
+  // Spieler eintragen
+  await set(ref(db, `rooms/${roomCode}/players/${playerName}`), { secret, ready: true });
+  // UI wechseln
+  $("roomCodeDisplay2").textContent = roomCode;
+  show("game");
+  $("status").textContent = "Warte auf Gegner…";
 
-    onChildAdded(ref(db, "rooms/" + roomCode + "/guesses"), snap => {
-      const data = snap.val();
-      if (!data) return;
-      const log = document.getElementById("log");
+  // Überwache Spielerliste
+  onValue(ref(db, `rooms/${roomCode}/players`), snap => {
+    const players = snap.val() || {};
+    const names = Object.keys(players);
+    if (names.length >= 2) {
+      opponent = names.find(n => n !== playerName);
+      $("status").textContent = opponent ? "Gegner: " + opponent : "Warte auf Gegner…";
+    } else {
+      opponent = "";
+      $("status").textContent = "Warte auf Gegner…";
+    }
+  });
+
+  // Überwache Guesses (neu hinzukommend oder aktualisiert)
+  onChildAdded(ref(db, `rooms/${roomCode}/guesses`), (snap) => {
+    const key = snap.key;
+    const data = snap.val();
+    if (!data || processedGuessKeys.has(key)) {
+      // falls bereits verarbeitet -> ignorieren
+      return;
+    }
+
+    // Wenn jemand geraten hat und noch keine Antwort drinsteht -> wenn es an mich gerichtet ist: antworte (update)
+    if (data.to && data.correct === undefined && data.to === playerName) {
+      // gegnerischer Tipp an mich
+      const correct = countCorrectPositions(data.value, secret);
+      // Update des gleichen Guess-Objekts mit korrekt-Antwort (keine neuen Einträge)
+      update(ref(db, `rooms/${roomCode}/guesses/${key}`), { correct, responder: playerName });
+      // wir zeigen die Zeile (Antwort kommt später durch onChildAdded erneut mit correct gesetzt)
+      // Merken wir den Schlüssel schon zum Vermeiden mehrfacher Anzeige? Nein — warten auf die aktualisierte Version.
+      return;
+    }
+
+    // Wenn guess bereits mit 'correct' gesetzt wurde -> zeige es an
+    if (data.correct !== undefined) {
+      const log = $("log");
       const div = document.createElement("div");
-      div.classList.add("msg");
-
-      if (data.to === playerName && data.correct === undefined) {
-        const correct = countCorrectPositions(data.value, secret);
-        push(ref(db, "rooms/" + roomCode + "/guesses"), {
-          from: playerName, to: data.from, value: data.value, correct
-        });
-        div.textContent = `${data.from} rät ${data.value} → ${correct} richtig`;
-      } else if (data.from === opponent && data.correct !== undefined) {
-        div.textContent = `${data.from} (Antwort): ${data.value} → ${data.correct} richtig`;
-      } else if (data.to === playerName && data.correct !== undefined) {
-        div.classList.add("self");
+      // falls die Antwort an mich (also ich der Ratende war) => self
+      if (data.to === playerName && data.from === opponent && data.responder !== undefined) {
+        div.className = "msg self";
         div.textContent = `Du: ${data.value} → ${data.correct} richtig`;
         if (data.correct === 6) alert("🎉 Du hast gewonnen!");
+      } else {
+        // sonst eine normale Einblendung (z.B. Gegner hat geraten und wurde beantwortet)
+        div.className = "msg";
+        // Falls 'responder' existiert, das ist die Person, die geantwortet hat
+        if (data.responder) {
+          div.textContent = `${data.from} rät ${data.value} → ${data.correct} richtig (beantwortet von ${data.responder})`;
+        } else {
+          div.textContent = `${data.from} rät ${data.value} → ${data.correct} richtig`;
+        }
       }
-
       log.prepend(div);
-    });
-  };
+      processedGuessKeys.add(key);
+    }
+  });
+});
 
-  window.sendGuess = function() {
-    const guess = document.getElementById("guess").value.trim();
-    if (guess.length !== 6 || !/^[0-9]+$/.test(guess))
-      return alert("Bitte 6-stellige Zahl eingeben!");
-    if (!opponent)
-      return alert("Kein Gegner verbunden!");
+$("sendBtn").addEventListener("click", async () => {
+  const g = $("guess").value.trim();
+  if (!/^[0-9]{6}$/.test(g)) return alert("Bitte eine 6-stellige Zahl raten!");
+  if (!opponent) return alert("Kein Gegner verbunden!");
+  // Schreib einen Guess (ohne 'correct' — das wird vom Gegner ergänzt)
+  await push(ref(db, `rooms/${roomCode}/guesses`), {
+    from: playerName,
+    to: opponent,
+    value: g,
+    ts: Date.now()
+  });
+  $("guess").value = "";
+});
 
-    push(ref(db, "rooms/" + roomCode + "/guesses"), {
-      from: playerName, to: opponent, value: guess
-    });
-    document.getElementById("guess").value = "";
-  };
+/* Leave room (nur UI) */
+$("leaveBtn").addEventListener("click", async () => {
+  // optional: entferne den eigenen Spieler-Eintrag
+  if (playerName && roomCode) {
+    // safe: set to null (löscht Eintrag)
+    await set(ref(db, `rooms/${roomCode}/players/${playerName}`), null);
+  }
+  // UI zurücksetzen
+  processedGuessKeys.clear();
+  roomCode = "";
+  playerName = "";
+  secret = "";
+  opponent = "";
+  $("joinCode").value = "";
+  $("playerName").value = "";
+  $("secret").value = "";
+  $("log").innerHTML = "";
+  $("shareLinkContainer").style.display = "none";
+  show("menu");
+});
 
-  const countCorrectPositions = (g, s) =>
-    [...g].filter((ch, i) => ch === s[i]).length;
+/* Helper: Anzahl Übereinstimmungen an gleicher Position */
+function countCorrectPositions(guess, secretStr) {
+  let c = 0;
+  for (let i = 0; i < Math.min(guess.length, secretStr.length); i++) {
+    if (guess[i] === secretStr[i]) c++;
+  }
+  return c;
+}
+
+/* Auto-join wenn ?room=CODE in URL */
+(function autoJoinFromURL() {
+  const params = new URLSearchParams(location.search);
+  const r = params.get("room");
+  if (r) {
+    roomCode = r.toUpperCase();
+    $("roomCodeDisplay").textContent = roomCode;
+    $("shareLink").textContent = `${location.origin}${location.pathname}?room=${roomCode}`;
+    $("shareLinkContainer").style.display = "block";
+    show("join");
+  }
+})();
 </script>
 </body>
 </html>
