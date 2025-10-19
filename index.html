@@ -259,5 +259,112 @@
     const countCorrectPositions = (g, s) =>
       [...g].filter((ch, i) => ch === s[i]).length;
   </script>
+  <script type="module">
+  // === Firebase initialisieren ===
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
+  import { getDatabase, ref, set, push, onValue, onChildAdded } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCwT44_IQQOF_ks7lgeTDsARN_krP5vkC0",
+    authDomain: "zahlenraten-b5bb2.firebaseapp.com",
+    databaseURL: "https://zahlenraten-b5bb2-default-rtdb.firebaseio.com",
+    projectId: "zahlenraten-b5bb2",
+    storageBucket: "zahlenraten-b5bb2.firebasestorage.app",
+    messagingSenderId: "999362491209",
+    appId: "1:999362491209:web:b632412e008f7d93072098",
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  // === Spiel-Logik ===
+  let roomCode = "";
+  let playerName = "";
+  let secret = "";
+  let opponent = "";
+  let playerPath;
+
+  const show = id => {
+    ["menu", "join", "game"].forEach(x => document.getElementById(x).classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+  };
+
+  window.createRoom = function() {
+    roomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+    set(ref(db, "rooms/" + roomCode), { players: {}, guesses: [] });
+    document.getElementById("roomCodeDisplay").textContent = roomCode;
+    show("join");
+  };
+
+  window.joinRoom = function() {
+    const code = document.getElementById("joinCode").value.trim().toUpperCase();
+    if (!code) return alert("Bitte Code eingeben!");
+    roomCode = code;
+    document.getElementById("roomCodeDisplay").textContent = roomCode;
+    show("join");
+  };
+
+  window.ready = function() {
+    playerName = document.getElementById("playerName").value.trim() || "Spieler";
+    secret = document.getElementById("secret").value.trim();
+    if (secret.length !== 6 || !/^[0-9]+$/.test(secret))
+      return alert("Bitte 6-stellige Zahl eingeben!");
+
+    playerPath = "rooms/" + roomCode + "/players/" + playerName;
+    set(ref(db, playerPath), { secret, ready: true });
+    show("game");
+    document.getElementById("status").textContent = "Warte auf Gegner…";
+
+    onValue(ref(db, "rooms/" + roomCode + "/players"), snap => {
+      const players = snap.val() || {};
+      const names = Object.keys(players);
+      if (names.length === 2) {
+        opponent = names.find(n => n !== playerName);
+        document.getElementById("status").textContent = "Gegner: " + opponent;
+      }
+    });
+
+    onChildAdded(ref(db, "rooms/" + roomCode + "/guesses"), snap => {
+      const data = snap.val();
+      if (!data) return;
+      const log = document.getElementById("log");
+      const div = document.createElement("div");
+      div.classList.add("msg");
+
+      if (data.to === playerName && data.correct === undefined) {
+        const correct = countCorrectPositions(data.value, secret);
+        push(ref(db, "rooms/" + roomCode + "/guesses"), {
+          from: playerName, to: data.from, value: data.value, correct
+        });
+        div.textContent = `${data.from} rät ${data.value} → ${correct} richtig`;
+      } else if (data.from === opponent && data.correct !== undefined) {
+        div.textContent = `${data.from} (Antwort): ${data.value} → ${data.correct} richtig`;
+      } else if (data.to === playerName && data.correct !== undefined) {
+        div.classList.add("self");
+        div.textContent = `Du: ${data.value} → ${data.correct} richtig`;
+        if (data.correct === 6)
+          alert("🎉 Du hast gewonnen!");
+      }
+
+      log.prepend(div);
+    });
+  };
+
+  window.sendGuess = function() {
+    const guess = document.getElementById("guess").value.trim();
+    if (guess.length !== 6 || !/^[0-9]+$/.test(guess))
+      return alert("Bitte 6-stellige Zahl eingeben!");
+    if (!opponent)
+      return alert("Kein Gegner verbunden!");
+
+    push(ref(db, "rooms/" + roomCode + "/guesses"), {
+      from: playerName, to: opponent, value: guess
+    });
+    document.getElementById("guess").value = "";
+  };
+
+  const countCorrectPositions = (g, s) =>
+    [...g].filter((ch, i) => ch === s[i]).length;
+</script>
 </body>
 </html>
